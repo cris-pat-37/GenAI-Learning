@@ -4,33 +4,55 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-client = OpenAI(
-    api_key=os.getenv("GROQ_API_KEY"),
-    base_url="https://api.groq.com/openai/v1"
-)
+def get_client():
+    return OpenAI(
+        api_key=os.getenv("GROQ_API_KEY"),
+        base_url="https://api.groq.com/openai/v1"
+    )
 
-print("Simple Groq Chatbot")
-print("Type 'exit' to quit\n")
+def get_response(user_input, client=None, model="llama-3.1-8b-instant", temperature=0.7, max_tokens=250):
+    if client is None:
+        client = get_client()
 
-while True:
-    user_input = input("You: ")
+    response = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "user", "content": user_input}
+        ],
+        temperature=temperature,
+        max_tokens=max_tokens
+    )
 
-    if user_input.lower() == "exit":
-        print("Goodbye.")
-        break
+    return response.choices[0].message.content
 
-    try:
-        response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=[
-                {"role": "user", "content": user_input}
-            ],
-            temperature=0.7,
-            max_tokens=250
-        )
+def main():
+    print("Simple Groq Chatbot")
+    print("Type 'exit' to quit\n")
 
-        print("\nAI:", response.choices[0].message.content)
-        print("\n")
+    client = get_client()
 
-    except Exception as e:
-        print("Error:", e)
+    while True:
+        try:
+            user_input = input("You: ")
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye.")
+            break
+
+        if user_input.strip().lower() == "exit":
+            print("Goodbye.")
+            break
+
+        if not user_input.strip():
+            continue
+
+        try:
+            bot_response = get_response(user_input, client=client)
+            print("\nAI:", bot_response)
+            print("\n")
+
+        except Exception as e:
+            print("Error:", e)
+
+if __name__ == "__main__":
+    main()
+
